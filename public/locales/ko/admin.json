@@ -280,7 +280,7 @@
   "{{hours}} h {{minutes}} min": "{{hours}}시간 {{minutes}}분",
   "+ {{count}} treatments_other": "+ 시술 {{count}}건",
   "{{count}} bookings_other": "예약 {{count}}건",
-  "{{count}} failed_other": "실패 {{count}}건",
+  "{{count}} failed_other": "24시간 실패 {{count}}건",
   "{{count}} h ago_other": "{{count}}시간 전",
   "{{count}} min ago_other": "{{count}}분 전",
   "{{count}} reports_other": "신고 {{count}}건",
