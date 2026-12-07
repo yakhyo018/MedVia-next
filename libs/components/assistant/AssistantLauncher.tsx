@@ -27,6 +27,7 @@ const AssistantLauncher = () => {
 	const user = useReactiveVar(userVar);
 	const sessionReady = useReactiveVar(sessionReadyVar);
 	const [open, setOpen] = useState<boolean>(false);
+	const [entered, setEntered] = useState<boolean>(false);
 	const mobile = device === 'mobile';
 	const hidden = HIDDEN.some((path) => router.pathname === path || router.pathname.startsWith(`${path}/`));
 	const allowed = !user._id || user.memberType === MemberType.USER;
@@ -67,8 +68,9 @@ const AssistantLauncher = () => {
 				open={open}
 				onClose={() => setOpen(false)}
 				PaperProps={{ className: `assistant-drawer ${mobile ? 'mobile' : ''}` }}
+				SlideProps={{ onEnter: () => setEntered(false), onEntered: () => setEntered(true) }}
 			>
-				{open && <AssistantPanel onClose={() => setOpen(false)} />}
+				{open && <AssistantPanel covers={mobile && entered} onClose={() => setOpen(false)} />}
 			</Drawer>
 		</>
 	);
