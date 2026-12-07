@@ -13,6 +13,7 @@ import PlaceOutlinedIcon from '@mui/icons-material/PlaceOutlined';
 import ScheduleRoundedIcon from '@mui/icons-material/ScheduleRounded';
 import AssistantText from './AssistantText';
 import useDeviceDetect from '../../hooks/useDeviceDetect';
+import usePageLock from '../../hooks/usePageLock';
 import useVisibleArea from '../../hooks/useVisibleArea';
 import { GET_DOCTOR_CLINIC, GET_MY_ASSISTANT_SESSION } from '../../../apollo/user/query';
 import {
@@ -53,6 +54,8 @@ interface ChatItem {
 }
 
 interface AssistantPanelProps {
+	/** The panel covers the whole screen (a phone, after the slide-in): the page under it is locked. */
+	covers: boolean;
 	onClose: () => void;
 }
 
@@ -62,7 +65,7 @@ interface AssistantPanelProps {
  * (`confirmAssistantHold`); then the usual booking page takes over (questionnaire, consents).
  */
 const AssistantPanel = (props: AssistantPanelProps) => {
-	const { onClose } = props;
+	const { covers, onClose } = props;
 	const router = useRouter();
 	const device = useDeviceDetect();
 	const client = useApolloClient();
@@ -81,6 +84,7 @@ const AssistantPanel = (props: AssistantPanelProps) => {
 	const areaHeight = area?.height ?? 0;
 	const lastHeightRef = useRef<number>(0);
 	const consented = Boolean(user.memberAiConsentAt);
+	usePageLock(covers);
 
 	/** APOLLO REQUESTS **/
 	const [sendAssistantMessage, { loading: sending }] = useMutation(SEND_ASSISTANT_MESSAGE);

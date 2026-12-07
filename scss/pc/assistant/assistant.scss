@@ -122,6 +122,11 @@
 	}
 }
 
+/* usePageLock: the phone's panel covers the page, so nothing of it may show around the keyboard. */
+body.page-locked #mobile-wrap {
+	visibility: hidden;
+}
+
 /* `top` and `height` come from useVisibleArea: the part the phone's keyboard leaves free. */
 .assistant-panel {
 	position: relative;
@@ -174,6 +179,7 @@
 .assistant-list {
 	flex: 1;
 	overflow-y: auto;
+	overscroll-behavior: contain;
 	display: flex;
 	flex-direction: column;
 	gap: 10px;
@@ -437,10 +443,22 @@
 
 .assistant-gate {
 	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
+	overscroll-behavior: contain;
 	display: flex;
 	flex-direction: column;
 	align-items: center;
-	justify-content: center;
+	/* Centred by auto margins: unlike justify-content, a short screen can still scroll to the top. */
+	> * {
+		flex-shrink: 0;
+	}
+	> :first-child {
+		margin-top: auto;
+	}
+	> :last-child {
+		margin-bottom: auto;
+	}
 	gap: 12px;
 	padding: 32px 28px;
 	text-align: center;
@@ -483,6 +501,7 @@
 	/* A multiline field has its padding on the root; the theme's input padding would double it. */
 	.MuiOutlinedInput-input {
 		padding: 0;
+		overscroll-behavior: contain;
 	}
 	/* app.scss gives every span line-height 1.4; in MUI's hidden legend it lowered the top border. */
 	.MuiOutlinedInput-notchedOutline legend span {
