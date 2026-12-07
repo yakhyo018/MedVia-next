@@ -12,6 +12,8 @@ import StarRoundedIcon from '@mui/icons-material/StarRounded';
 import PlaceOutlinedIcon from '@mui/icons-material/PlaceOutlined';
 import ScheduleRoundedIcon from '@mui/icons-material/ScheduleRounded';
 import AssistantText from './AssistantText';
+import useDeviceDetect from '../../hooks/useDeviceDetect';
+import useVisibleArea from '../../hooks/useVisibleArea';
 import { GET_DOCTOR_CLINIC, GET_MY_ASSISTANT_SESSION } from '../../../apollo/user/query';
 import {
 	CLOSE_ASSISTANT_SESSION,
@@ -62,6 +64,7 @@ interface AssistantPanelProps {
 const AssistantPanel = (props: AssistantPanelProps) => {
 	const { onClose } = props;
 	const router = useRouter();
+	const device = useDeviceDetect();
 	const client = useApolloClient();
 	const { t } = useTranslation('common');
 	const user = useReactiveVar(userVar);
@@ -73,6 +76,10 @@ const AssistantPanel = (props: AssistantPanelProps) => {
 	const [full, setFull] = useState<boolean>(false);
 	const [now, setNow] = useState<number>(Date.now());
 	const listRef = useRef<HTMLDivElement>(null);
+	const panelRef = useRef<HTMLDivElement>(null);
+	const area = useVisibleArea(panelRef);
+	const areaHeight = area?.height ?? 0;
+	const lastHeightRef = useRef<number>(0);
 	const consented = Boolean(user.memberAiConsentAt);
 
 	/** APOLLO REQUESTS **/
@@ -109,6 +116,12 @@ const AssistantPanel = (props: AssistantPanelProps) => {
 	useEffect(() => {
 		listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' });
 	}, [items.length, sending, hold]);
+
+	useEffect(() => {
+		// The keyboard opened (the panel lost a big piece): keep the last message in view.
+		if (lastHeightRef.current - areaHeight > 120) listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
+		lastHeightRef.current = areaHeight;
+	}, [areaHeight]);
 
 	useEffect(() => {
 		// The proposal's countdown.
@@ -369,8 +382,17 @@ const AssistantPanel = (props: AssistantPanelProps) => {
 		);
 	}
 
+	// A phone's field is narrow: the short hint stays on one line.
+	const hint = device === 'mobile' ? t('Ask in your language…') : t('Ask about a treatment, a date, a language…');
+
 	return (
-		<div className={'assistant-panel'} role={'dialog'} aria-label={t('MedVia Assistant')}>
+		<div
+			className={'assistant-panel'}
+			ref={panelRef}
+			style={area ? { top: area.top, height: area.height } : undefined}
+			role={'dialog'}
+			aria-label={t('MedVia Assistant')}
+		>
 			<header className={'assistant-head'}>
 				<span className={'mark'}>
 					<AutoAwesomeRoundedIcon />
@@ -405,9 +427,7 @@ const AssistantPanel = (props: AssistantPanelProps) => {
 					maxRows={4}
 					fullWidth
 					size={'small'}
-					placeholder={
-						consented ? t('Ask about a treatment, a date, a language…') : t('Press “Agree and start” to write')
-					}
+					placeholder={consented ? hint : t('Press “Agree and start” to write')}
 					disabled={!consented || full}
 					inputProps={{ maxLength: MESSAGE_MAX, 'aria-label': t('Message') }}
 					onChange={(event) => setText(event.target.value)}
