@@ -122,7 +122,10 @@
 	}
 }
 
+/* `top` and `height` come from useVisibleArea: the part the phone's keyboard leaves free. */
 .assistant-panel {
+	position: relative;
+	flex-shrink: 0;
 	height: 100%;
 	display: flex;
 	flex-direction: column;
@@ -469,8 +472,21 @@
 		flex: 1;
 	}
 	.MuiOutlinedInput-root {
+		min-height: 42px;
 		border-radius: 14px;
 		font-size: 14px;
+		/* iOS zooms the page into a field under 16px, which pushed Send off the screen. */
+		@media (pointer: coarse) {
+			font-size: 16px;
+		}
+	}
+	/* A multiline field has its padding on the root; the theme's input padding would double it. */
+	.MuiOutlinedInput-input {
+		padding: 0;
+	}
+	/* app.scss gives every span line-height 1.4; in MUI's hidden legend it lowered the top border. */
+	.MuiOutlinedInput-notchedOutline legend span {
+		line-height: inherit;
 	}
 	.send {
 		width: 42px;
