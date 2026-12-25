@@ -50,6 +50,17 @@ the look from `~/Desktop/MedVia-design`. Sample patient personas: Feride Karimov
 - Not in F0: Google sign-in (needs `GOOGLE_CLIENT_ID`), clinic signup (F5).
 - Test account made during the check: `f0.feride@medvia.test` (local DB only).
 
+## N3 — Navi streams its answer (2026-12-25)
+
+- `useNaviStream` reads `POST /navi/ask` (NDJSON) with `fetch`: sources first, then the words with a
+  caret, then citations + disclaimer. A new question or leaving the page aborts the running one.
+- Sources keep their order `[1]…[n]` (before: cited first) — chips must not jump when the answer ends.
+- `ASK_NAVI` (GraphQL) removed from the client; the API keeps `askNavi`.
+- Needs the API's and Navi's `feature/navi-stream`; deploy the site last.
+- Checked with the real model at desktop and 375px: streaming, cached answer (58 ms), RU refusal,
+  Navi down. The example questions in all five languages are answered right since Navi's R7
+  (translated guides); free Uzbek questions are still weak (medvia-navi `docs/STATUS.md`).
+
 ## N1 — Ask MedVia Navi (2026-11-08, `feature/navi`, branched from `feature/face-scan`)
 
 - `NaviAsk` card on `/cs` → FAQ tab: question, examples, answer with `[n]` badges, source chips

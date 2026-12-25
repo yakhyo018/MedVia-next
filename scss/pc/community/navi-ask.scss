@@ -76,6 +76,17 @@
 			font-size: 15px;
 			line-height: 1.6;
 			color: $text;
+			/* The answer is still being written: a caret after the last word. */
+			&.writing::after {
+				content: '';
+				display: inline-block;
+				width: 2px;
+				height: 1em;
+				margin-left: 2px;
+				vertical-align: text-bottom;
+				background: $primary;
+				animation: navi-caret 1s steps(2, jump-none) infinite;
+			}
 		}
 		.cite {
 			display: inline-flex;
@@ -167,6 +178,21 @@
 			width: 16px;
 			height: 16px;
 		}
+	}
+}
+
+@keyframes navi-caret {
+	from {
+		opacity: 1;
+	}
+	to {
+		opacity: 0;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.navi-ask .answer .text.writing::after {
+		animation: none;
 	}
 }
 
