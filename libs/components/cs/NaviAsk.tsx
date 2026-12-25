@@ -2,14 +2,13 @@ import { FormEvent, Fragment, ReactNode, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useTranslation } from 'next-i18next';
-import { useLazyQuery, useReactiveVar } from '@apollo/client';
+import { useReactiveVar } from '@apollo/client';
 import { Box, Button, CircularProgress, TextField } from '@mui/material';
 import AutoAwesomeRoundedIcon from '@mui/icons-material/AutoAwesomeRounded';
 import NorthEastRoundedIcon from '@mui/icons-material/NorthEastRounded';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
-import { ASK_NAVI } from '../../../apollo/user/query';
 import { userVar } from '../../../apollo/store';
-import { NaviAnswer, NaviSource } from '../../types/navi/navi';
+import useNaviStream from '../../hooks/useNaviStream';
 import { sweetLoginConfirmAlert, sweetMixinErrorAlert } from '../../sweetAlert';
 
 /** Questions a patient can click instead of typing — each one is answered by MedVia's guides. */
@@ -36,16 +35,14 @@ const withCitations = (answer: string): ReactNode[] =>
  * "Ask MedVia Navi": a question in any of the site's languages → an answer from MedVia's own
  * content (guides, FAQ, clinics, treatments), with the sources it used. Navi refuses what the
  * content does not hold. Signed-in members only — MedVia limits each member per minute.
+ * The model needs seconds, so nothing waits for the end: the sources come first, then the words.
  */
 const NaviAsk = () => {
 	const { t } = useTranslation('common');
 	const router = useRouter();
 	const user = useReactiveVar(userVar);
 	const [question, setQuestion] = useState<string>('');
-	const [result, setResult] = useState<NaviAnswer | null>(null);
-
-	/** APOLLO REQUESTS **/
-	const [askNavi, { loading }] = useLazyQuery(ASK_NAVI, { fetchPolicy: 'no-cache' });
+	const { ask, reply, loading } = useNaviStream();
 
 	/** HANDLERS **/
 	const askHandler = async (text: string) => {
@@ -56,23 +53,17 @@ const NaviAsk = () => {
 			return;
 		}
 		setQuestion(value);
-		setResult(null);
-		const response = await askNavi({ variables: { input: { question: value } } });
-		if (response.error) {
-			await sweetMixinErrorAlert(t(response.error.message));
-			return;
+		try {
+			await ask(value);
+		} catch (err) {
+			await sweetMixinErrorAlert(t((err as Error).message));
 		}
-		setResult(response.data?.askNavi ?? null);
 	};
 
 	const submitHandler = (event: FormEvent) => {
 		event.preventDefault();
 		askHandler(question);
 	};
-
-	const sources: NaviSource[] = result
-		? [...result.sources].sort((a, b) => Number(b.cited) - Number(a.cited) || a.index - b.index)
-		: [];
 
 	return (
 		<Box className={'card navi-ask'}>
@@ -98,7 +89,7 @@ const NaviAsk = () => {
 					{loading ? <CircularProgress size={18} color={'inherit'} /> : t('Ask')}
 				</Button>
 			</form>
-			{!result && !loading && (
+			{!reply && !loading && (
 				<div className={'examples'}>
 					{EXAMPLES.map((example) => (
 						<button key={example} type={'button'} onClick={() => askHandler(t(example))}>
@@ -107,19 +98,17 @@ const NaviAsk = () => {
 					))}
 				</div>
 			)}
-			{loading && <p className={'thinking'}>{t('Navi is reading MedVia’s content…')}</p>}
-			{result && (
-				<div className={`answer ${result.refused ? 'refused' : ''}`} aria-live={'polite'}>
-					<p className={'text'}>{withCitations(result.answer)}</p>
-					{result.refused ? (
-						<p className={'next'}>
-							{t('Try the questions below, or send a 1:1 inquiry — a person answers it.')}
-						</p>
+			{loading && !reply?.text && <p className={'thinking'}>{t('Navi is reading MedVia’s content…')}</p>}
+			{reply && (
+				<div className={`answer ${reply.refused ? 'refused' : ''}`} aria-live={'polite'} aria-busy={!reply.done}>
+					{reply.text && <p className={`text ${reply.done ? '' : 'writing'}`}>{withCitations(reply.text)}</p>}
+					{reply.refused ? (
+						<p className={'next'}>{t('Try the questions below, or send a 1:1 inquiry — a person answers it.')}</p>
 					) : (
-						sources.length > 0 && (
+						reply.sources.length > 0 && (
 							<div className={'sources'}>
 								<small>{t('Sources')}</small>
-								{sources.map((source) => {
+								{reply.sources.map((source) => {
 									const label = (
 										<>
 											<b>{source.index}</b>
@@ -127,7 +116,7 @@ const NaviAsk = () => {
 											{source.url && <NorthEastRoundedIcon />}
 										</>
 									);
-									const className = `source ${source.cited ? 'cited' : ''}`;
+									const className = `source ${reply.cited.includes(source.index) ? 'cited' : ''}`;
 									return source.url ? (
 										<Link key={source.index} href={source.url} className={className}>
 											{label}
@@ -141,10 +130,12 @@ const NaviAsk = () => {
 							</div>
 						)
 					)}
-					<p className={'disclaimer'}>
-						<InfoOutlinedIcon />
-						{t('Answers come from MedVia’s own content and may be incomplete. This is not medical advice.')}
-					</p>
+					{reply.done && (
+						<p className={'disclaimer'}>
+							<InfoOutlinedIcon />
+							{t('Answers come from MedVia’s own content and may be incomplete. This is not medical advice.')}
+						</p>
+					)}
 				</div>
 			)}
 		</Box>
