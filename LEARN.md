@@ -955,3 +955,26 @@ not reused from the Apollo cache — the content behind them changes. Sources ar
    and map parts to React nodes — no HTML from the model ever reaches the DOM.
 4. **What does the user see when Navi does not know?** A distinct "refused" style and a way to a
    human (the 1:1 inquiry) — a dead end is worse than "I don't know".
+
+## N3 — Navi's answer word by word (2026-12-25)
+
+**Problem.** The model needs seconds. The card showed "Navi is reading…" until the last word.
+
+**Alternatives.** `useLazyQuery` (one response, all at once); `EventSource` (GET only, no
+`Authorization` header); the socket (cancel and tab routing by hand). **Chosen:** `fetch` and
+`response.body.getReader()` in `useNaviStream`, one JSON object per line.
+
+**Decisions.** `done` replaces the collected pieces: the server's checked answer is the truth, the
+pieces are a preview. A stream that ends without `done` shows the error, never half an answer. An
+`AbortController` per question: an old answer cannot write into a new one. `aria-busy` until `done`,
+so a screen reader does not read every word separately. The caret stands still with
+`prefers-reduced-motion`.
+
+### Interview questions
+
+1. **Why `decoder.decode(value, { stream: true })`?** A chunk can end inside a two-byte Cyrillic
+   letter; without it both halves become "�".
+2. **What aborts the request, and what does it save?** Unmount or a new question. The API passes the
+   abort to Navi, so the only model is free for the next patient.
+3. **Where is the 15-minute token refreshed, without Apollo's error link?** In the hook: a 401 →
+   `refreshAccessToken()` once → the same question again.

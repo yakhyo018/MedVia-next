@@ -61,6 +61,7 @@ export enum ClientMessages {
 	IMAGE_TOO_BIG = 'The image must be 5 MB or smaller!',
 	UPLOAD_FAILED = 'Upload failed, please try again!',
 	PASSWORDS_DIFFERENT = 'The two passwords are different!',
+	NAVI_UNAVAILABLE = 'MedVia Navi is not available right now. Please try again later!',
 }
 
 /** The GraphQL error code the API returns for a missing, expired or revoked access token. */
