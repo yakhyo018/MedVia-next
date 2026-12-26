@@ -76,6 +76,24 @@ hr {
 	}
 }
 
+/** TOUCH SCREENS: global, not under #mobile-wrap — dialogs and the assistant live in a portal. **/
+@media (pointer: coarse) {
+	html {
+		/* What a pinch or a rubber-band pull uncovers beside the page. */
+		background: $background;
+		/* The page does not follow a sideways swipe; swipe rows still scroll. */
+		overscroll-behavior-x: none;
+	}
+	/* iPhone zooms in on a focused field with text under 16px and stays zoomed after it. Not solved
+	   with maximum-scale in the viewport tag: patients must be able to zoom. !important: the theme
+	   and some sections set 13–14px with a higher specificity. */
+	input,
+	textarea,
+	select {
+		font-size: 16px !important;
+	}
+}
+
 @import 'motion';
 @import 'common';
 @import 'alert';
