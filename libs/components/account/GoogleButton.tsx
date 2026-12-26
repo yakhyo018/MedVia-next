@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import { useTranslation } from 'next-i18next';
 import { GoogleLogin, GoogleOAuthProvider } from '@react-oauth/google';
@@ -18,6 +19,9 @@ interface GoogleButtonProps {
 	onNeedsSignup: () => void;
 }
 
+/** Google draws its button at a fixed width in pixels. */
+const MAX_WIDTH = 360;
+
 /**
  * "Continue with Google" for patients: Google's own button gives an ID token, the API verifies
  * it (`googleLogin`) and starts the session like a password login. Hidden when no client id is
@@ -27,6 +31,20 @@ const GoogleButton = (props: GoogleButtonProps) => {
 	const { mode, termsAccepted, memberLang, onSignedIn, onNeedsSignup } = props;
 	const router = useRouter();
 	const { t } = useTranslation('common');
+	const boxRef = useRef<HTMLDivElement>(null);
+	const [width, setWidth] = useState<number>(0);
+
+	/** LIFECYCLES **/
+	useEffect(() => {
+		// A small phone has less room than 360px: the button would widen the page. An observer, not one
+		// measurement: the box can still be 0px wide when it mounts.
+		if (!boxRef.current) return;
+		const observer = new ResizeObserver(([entry]) => {
+			if (entry.contentRect.width) setWidth(Math.min(MAX_WIDTH, Math.floor(entry.contentRect.width)));
+		});
+		observer.observe(boxRef.current);
+		return () => observer.disconnect();
+	}, []);
 
 	if (!GOOGLE_CLIENT_ID) return null;
 
@@ -56,19 +74,21 @@ const GoogleButton = (props: GoogleButtonProps) => {
 
 	return (
 		<GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
-			<div className={'google-sign-in'}>
+			<div className={'google-sign-in'} ref={boxRef}>
 				<span className={'or'}>{t('or')}</span>
-				<GoogleLogin
-					onSuccess={(response) => credentialHandler(response.credential)}
-					onError={() => sweetMixinErrorAlert(t(Messages.GOOGLE_TOKEN_INVALID))}
-					text={mode === 'signup' ? 'signup_with' : 'continue_with'}
-					theme={'outline'}
-					size={'large'}
-					shape={'rectangular'}
-					logo_alignment={'center'}
-					width={'360'}
-					locale={router.locale ?? 'en'}
-				/>
+				{width > 0 && (
+					<GoogleLogin
+						onSuccess={(response) => credentialHandler(response.credential)}
+						onError={() => sweetMixinErrorAlert(t(Messages.GOOGLE_TOKEN_INVALID))}
+						text={mode === 'signup' ? 'signup_with' : 'continue_with'}
+						theme={'outline'}
+						size={'large'}
+						shape={'rectangular'}
+						logo_alignment={'center'}
+						width={String(width)}
+						locale={router.locale ?? 'en'}
+					/>
+				)}
 			</div>
 		</GoogleOAuthProvider>
 	);
